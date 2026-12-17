@@ -80,6 +80,15 @@ def parse_color(value):
     return tuple(bytes.fromhex(value))
 
 
+def resolve_mode_and_color(mode_or_color, color):
+    """Allow a color as the first argument, defaulting to fixed mode."""
+    if mode_or_color in MODES or mode_or_color in ("brightness", "status"):
+        return mode_or_color, color
+    if color is not None:
+        raise ValueError("A color supplied without a mode cannot be followed by another argument")
+    return "fixed", mode_or_color
+
+
 def read_config():
     values = {"MODE": "off", "COLOR": "8000FF", "SPEED": "normal", "BRIGHTNESS": "90"}
     try:
@@ -202,7 +211,7 @@ def restart_service():
 
 def main():
     parser = argparse.ArgumentParser(description="ITE IT8297 RGB controller")
-    parser.add_argument("mode", nargs="?", choices=(*MODES, "brightness", "status"))
+    parser.add_argument("mode_or_color", nargs="?")
     parser.add_argument("color", nargs="?")
     parser.add_argument("--speed", choices=SPEEDS, default="normal")
     parser.add_argument("--daemon", action="store_true")
@@ -212,15 +221,15 @@ def main():
         if args.daemon:
             apply_config()
             return 0
-        if not args.mode:
+        if not args.mode_or_color:
             parser.print_help()
             print("\nNamed colors: " + ", ".join(COLORS))
             print("Native modes: " + ", ".join(MODES))
             return 0
 
-        mode = args.mode
+        mode, color = resolve_mode_and_color(args.mode_or_color, args.color)
         if mode == "status":
-            if args.color:
+            if color:
                 raise ValueError("status does not accept an additional argument")
             config = read_config()
             active = subprocess.run(
@@ -235,25 +244,25 @@ def main():
             return 0
 
         if mode == "brightness":
-            if args.color is None:
+            if color is None:
                 config = read_config()
                 print(f"Brightness: {config['BRIGHTNESS']}%")
                 return 0
-            if not args.color.isdigit() or not 0 <= int(args.color) <= 100:
+            if not color.isdigit() or not 0 <= int(color) <= 100:
                 raise ValueError("Brightness must be an integer between 0 and 100")
-            write_config(brightness=int(args.color))
+            write_config(brightness=int(color))
             restart_service()
-            print(f"Brightness configured: {args.color}%")
+            print(f"Brightness configured: {color}%")
             return 0
 
         settings = MODES[mode]
         if settings["color"]:
-            if args.color is None:
+            if color is None:
                 raise ValueError(f"{mode} requires a color name or HEX value")
-            color = parse_color(args.color)
-            color_hex = "".join(f"{component:02X}" for component in color)
+            parsed_color = parse_color(color)
+            color_hex = "".join(f"{component:02X}" for component in parsed_color)
         else:
-            if args.color is not None:
+            if color is not None:
                 raise ValueError(f"{mode} does not accept a color")
             color_hex = "000000"
 
