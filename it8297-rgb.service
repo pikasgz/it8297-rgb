@@ -1,12 +1,11 @@
 [Unit]
-Description=IT8297 RGB software lighting effect
+Description=ITE IT8297 native RGB lighting configuration
 After=multi-user.target
 
 [Service]
-Type=simple
+Type=oneshot
+RemainAfterExit=yes
 ExecStart=/opt/it8297-rgb/venv/bin/python /opt/it8297-rgb/it8297-rgb.py --daemon
-Restart=on-failure
-RestartSec=2
 
 [Install]
 WantedBy=multi-user.target
