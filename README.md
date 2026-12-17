@@ -40,8 +40,9 @@ The installer places the application in `/opt/it8297-rgb`, installs the `it8297-
 ## Usage
 
 ```bash
-it8297-rgb fixed blue
-it8297-rgb fixed '#FF8000'
+it8297-rgb blue
+it8297-rgb '#FF8000'
+it8297-rgb FF8000
 it8297-rgb pulse purple
 it8297-rgb flash red --speed faster
 it8297-rgb double-flash cyan
