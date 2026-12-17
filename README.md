@@ -1,16 +1,23 @@
 # IT8297 RGB
 
-A lightweight Linux command-line tool for controlling RGB lighting through the ITE IT8297 USB HID controller (USB ID `048D:8297`).
+A Linux command-line tool for controlling RGB lighting through the ITE IT8297 USB HID controller (USB ID `048D:8297`).
 
-The project applies static colors and runs persistent software lighting effects through a systemd service. It was tested on a Gigabyte X570 AORUS ULTRA. Other boards using the same controller may work, but have not been verified.
+The controller uses native RGB Fusion 2.0 lighting modes. Effects are configured once in the hardware rather than animated by repeated software color updates. The project was tested on a Gigabyte X570 AORUS ULTRA; other boards using the same controller have not been verified.
 
-## Features
+## Native modes
 
-- Set a named color or a custom HEX color using six hexadecimal digits (`RRGGBB`), with or without a leading `#`.
-- Run rainbow, breathing, pulse, and strobe effects.
-- Keep effects running after the terminal closes and across reboots.
-- Inspect the current service and effect status.
-- Install and uninstall with the included shell scripts.
+Only the six documented hardware modes are exposed:
+
+| Mode | Color | Description |
+| --- | --- | --- |
+| `off` | No | Turns lighting off. |
+| `fixed` | Required | Displays one static color. |
+| `pulse` | Required | Hardware-driven pulse effect. |
+| `flash` | Required | Hardware-driven single flash. |
+| `double-flash` | Required | Hardware-driven double flash. |
+| `color-cycle` | No | Hardware-driven rainbow color cycle. |
+
+There is no software-generated breathing, strobe, or other additional effect.
 
 ## Requirements
 
@@ -19,11 +26,9 @@ The project applies static colors and runs persistent software lighting effects 
 - ITE IT8297 controller exposed as USB HID device `048D:8297`.
 - Root privileges for installation and hardware access.
 
-The installer installs the required system packages and creates an isolated Python virtual environment. Python dependency: `hidapi >=0.14,<0.16`.
+The installer creates an isolated Python virtual environment and installs `hidapi >=0.14,<0.16`.
 
 ## Installation
-
-Clone the repository, enter its directory, and run:
 
 ```bash
 git clone https://github.com/pikasgz/it8297-rgb.git
@@ -36,67 +41,66 @@ The installer places the application in `/opt/it8297-rgb`, installs the `it8297-
 ## Usage
 
 ```bash
-it8297-rgb blue
-it8297-rgb '#FF8000'
-it8297-rgb FF8000
-it8297-rgb rainbow
-it8297-rgb breathing cyan
+it8297-rgb fixed blue
+it8297-rgb fixed '#FF8000'
 it8297-rgb pulse purple
-it8297-rgb strobe
+it8297-rgb flash red --speed faster
+it8297-rgb double-flash cyan
+it8297-rgb color-cycle --speed normal
 it8297-rgb off
+it8297-rgb brightness 75
+it8297-rgb brightness
 it8297-rgb status
 ```
 
-Available named colors:
+Named colors: `red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `purple`, `orange`, `pink`, `white`, and `warmwhite`.
 
-`red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `purple`, `orange`, `pink`, `white`, `warmwhite`, and `off`.
+Custom colors accept six hexadecimal digits (`RRGGBB`), with or without a leading `#`.
 
-Available effects:
+### Speed
 
-- `rainbow`: continuously cycles through the color spectrum.
-- `breathing <color>`: smoothly fades the selected color in and out.
-- `pulse <color>`: pulses the selected color without fully switching it off.
-- `strobe`: alternates white for 40 ms and off for 120 ms. Actual flash frequency is lower because each HID update takes additional time.
+Native speed is selected from six hardware profiles:
 
-The `--speed` option (0.02–2 seconds) adjusts the update interval for rainbow, breathing, and pulse:
+`slowest`, `slower`, `normal`, `faster`, `fastest`, `ludicrous`.
+
+Speed applies to `pulse`, `flash`, `double-flash`, and `color-cycle`. The default is `normal`.
+
+### Brightness
+
+Set the configured brightness from 0 to 100:
 
 ```bash
-it8297-rgb rainbow --speed 0.04
-it8297-rgb breathing cyan --speed 0.12
+it8297-rgb brightness 50
+it8297-rgb brightness 100
 ```
 
-Static colors stop any running effect and are applied immediately. Effects run in the background through `it8297-rgb.service`. Switching effects restarts the same service.
+The hardware protocol documents maximum brightness values of 90 for `fixed` and `pulse`, and 100 for `flash`, `double-flash`, and `color-cycle`. The requested value is clamped to the active mode's maximum. `off` always uses zero.
+
+Brightness is a hardware setting, not an RGB software multiplier. The value shown by the CLI is the configured/effective value; the controller does not provide a brightness readback in this protocol.
 
 ## Configuration and service
 
-Persistent settings are stored in `/etc/it8297-rgb.conf`:
-
-```ini
-MODE=off
-COLOR=8000FF
-SPEED=0.08
-```
+Settings are stored in `/etc/it8297-rgb.conf` and reapplied by `it8297-rgb.service` at boot. Changing a mode or brightness restarts the service so the controller receives the new native configuration.
 
 Useful systemd commands:
 
 ```bash
 systemctl status it8297-rgb.service
-journalctl -u it8297-rgb.service -f
+journalctl -u it8297-rgb.service
 sudo systemctl restart it8297-rgb.service
 ```
 
 ## Uninstallation
 
-Run the included uninstaller:
-
 ```bash
 sudo ./uninstall.sh
 ```
 
-It stops and disables the service, then removes the application, command wrapper, and local configuration. System packages installed as dependencies are left untouched.
+The uninstaller stops and disables the service, then removes the application, command wrapper, and local configuration. System packages installed as dependencies are left untouched.
 
 ## Notes
 
-- The controller must be visible to the operating system as USB HID device `048D:8297`.
-- Lighting effects are generated in software by sending successive HID feature reports.
+- The implementation follows the documented RGB Fusion 2.0 protocol used by liquidctl for the ITE 8297.
+- The six modes are native hardware modes; the application does not continuously rewrite LED colors to animate them.
+- Hardware behavior, brightness levels, and speed profiles should be verified on the target motherboard after installation.
 - Hardware compatibility beyond the tested Gigabyte X570 AORUS ULTRA has not been confirmed.
