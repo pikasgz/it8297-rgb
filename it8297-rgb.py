@@ -136,11 +136,6 @@ def main():
             active = subprocess.run(["systemctl", "is-active", SERVICE], capture_output=True, text=True).stdout.strip()
             print(f"Status: {active}; mode: {config['MODE']}; color: #{config['COLOR']}; speed: {config['SPEED']} s")
             return 0
-        if mode == "stop":
-            write_config("off")
-            systemctl("stop", SERVICE, check=False)
-            print("Effect stopped.")
-            return 0
         if mode in MODES:
             if args.speed < 0.02 or args.speed > 2:
                 raise ValueError("Speed must be between 0.02 and 2 seconds")
