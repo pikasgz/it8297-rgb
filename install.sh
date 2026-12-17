@@ -40,4 +40,4 @@ rm -f "$temporary_bin"
 systemctl daemon-reload
 systemctl enable it8297-rgb.service
 systemctl restart it8297-rgb.service
-echo "IT8297 RGB installed. Run: it8297-rgb fixed blue"
+echo "IT8297 RGB installed. Run: it8297-rgb color blue"
