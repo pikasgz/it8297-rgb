@@ -23,7 +23,7 @@ python3 -m venv "$APP_DIR/venv"
 "$APP_DIR/venv/bin/python" -m pip install --disable-pip-version-check 'hidapi>=0.14,<0.16'
 install -m 0644 "$SOURCE_DIR/it8297-rgb.service" /etc/systemd/system/it8297-rgb.service
 if [[ ! -e /etc/it8297-rgb.conf ]]; then
-    printf 'MODE=off\nCOLOR=8000FF\nSPEED=0.08\n' > /etc/it8297-rgb.conf
+    printf 'MODE=off\nCOLOR=8000FF\nSPEED=normal\nBRIGHTNESS=90\n' > /etc/it8297-rgb.conf
     chmod 0644 /etc/it8297-rgb.conf
 fi
 temporary_bin=$(mktemp)
@@ -40,4 +40,4 @@ rm -f "$temporary_bin"
 systemctl daemon-reload
 systemctl enable it8297-rgb.service
 systemctl restart it8297-rgb.service
-echo "IT8297 RGB installed. Run: it8297-rgb blue"
+echo "IT8297 RGB installed. Run: it8297-rgb fixed blue"
