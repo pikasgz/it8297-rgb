@@ -1,67 +1,86 @@
 #!/usr/bin/env python3
-"""Persistent software effects for the ITE IT8297 USB HID controller."""
+"""Native RGB Fusion 2.0 modes for the ITE IT8297 USB HID controller."""
 
 import argparse
-import colorsys
-import math
 import os
 import subprocess
 import sys
-import time
 
 import hid
 
 VID, PID, REPORT_ID = 0x048D, 0x8297, 0xCC
 CONFIG = "/etc/it8297-rgb.conf"
 SERVICE = "it8297-rgb.service"
+
 COLORS = {
     "red": "FF0000", "green": "00FF00", "blue": "0000FF",
     "yellow": "FFFF00", "cyan": "00FFFF", "magenta": "FF00FF",
     "purple": "8000FF", "orange": "FF8000", "pink": "FF69B4",
-    "white": "FFFFFF", "warmwhite": "FFD580", "off": "000000",
+    "white": "FFFFFF", "warmwhite": "FFD580",
 }
-PALETTE = ("red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta")
-MODES = ("rainbow", "breathing", "pulse", "strobe")
+
+CHANNELS = (
+    (0x20, 0x01), (0x21, 0x02), (0x22, 0x04), (0x23, 0x08),
+    (0x24, 0x10), (0x25, 0x20), (0x26, 0x40), (0x27, 0x80),
+)
+
+PULSE_SPEEDS = {
+    "slowest": (0x40, 0x06, 0x40, 0x06, 0x20, 0x03),
+    "slower": (0x78, 0x05, 0x78, 0x05, 0xBC, 0x02),
+    "normal": (0xB0, 0x04, 0xB0, 0x04, 0xF4, 0x01),
+    "faster": (0xE8, 0x03, 0xE8, 0x03, 0xF4, 0x01),
+    "fastest": (0x84, 0x03, 0x84, 0x03, 0xC2, 0x01),
+    "ludicrous": (0x20, 0x03, 0x20, 0x03, 0x90, 0x01),
+}
+FLASH_SPEEDS = {
+    "slowest": (0x64, 0x00, 0x64, 0x00, 0x60, 0x09),
+    "slower": (0x64, 0x00, 0x64, 0x00, 0x90, 0x08),
+    "normal": (0x64, 0x00, 0x64, 0x00, 0xD0, 0x07),
+    "faster": (0x64, 0x00, 0x64, 0x00, 0x08, 0x07),
+    "fastest": (0x64, 0x00, 0x64, 0x00, 0x40, 0x06),
+    "ludicrous": (0x64, 0x00, 0x64, 0x00, 0x78, 0x05),
+}
+DOUBLE_FLASH_SPEEDS = {
+    "slowest": (0x64, 0x00, 0x64, 0x00, 0x28, 0x0A),
+    "slower": (0x64, 0x00, 0x64, 0x00, 0x60, 0x09),
+    "normal": (0x64, 0x00, 0x64, 0x00, 0x90, 0x08),
+    "faster": (0x64, 0x00, 0x64, 0x00, 0xD0, 0x07),
+    "fastest": (0x64, 0x00, 0x64, 0x00, 0x08, 0x07),
+    "ludicrous": (0x64, 0x00, 0x64, 0x00, 0x40, 0x06),
+}
+COLOR_CYCLE_SPEEDS = {
+    "slowest": (0x78, 0x05, 0xB0, 0x04, 0x00, 0x00),
+    "slower": (0x7E, 0x04, 0x1A, 0x04, 0x00, 0x00),
+    "normal": (0x52, 0x03, 0xEE, 0x02, 0x00, 0x00),
+    "faster": (0xF8, 0x02, 0x94, 0x02, 0x00, 0x00),
+    "fastest": (0x26, 0x02, 0xC2, 0x01, 0x00, 0x00),
+    "ludicrous": (0xCC, 0x01, 0x68, 0x01, 0x00, 0x00),
+}
+
+MODES = {
+    "off": {"value": 0x01, "max_brightness": 0, "color": False},
+    "fixed": {"value": 0x01, "max_brightness": 90, "color": True},
+    "pulse": {"value": 0x02, "max_brightness": 90, "color": True,
+              "pulses": True, "speeds": PULSE_SPEEDS},
+    "flash": {"value": 0x03, "max_brightness": 100, "color": True,
+              "pulses": True, "flash_count": 1, "speeds": FLASH_SPEEDS},
+    "double-flash": {"value": 0x03, "max_brightness": 100, "color": True,
+                     "pulses": True, "flash_count": 2, "speeds": DOUBLE_FLASH_SPEEDS},
+    "color-cycle": {"value": 0x04, "max_brightness": 100, "color": False,
+                    "cycle_count": 7, "speeds": COLOR_CYCLE_SPEEDS},
+}
+SPEEDS = ("slowest", "slower", "normal", "faster", "fastest", "ludicrous")
 
 
 def parse_color(value):
     value = COLORS.get(value.lower(), value.lstrip("#").upper())
-    if len(value) != 6 or any(c not in "0123456789ABCDEF" for c in value):
+    if len(value) != 6 or any(char not in "0123456789ABCDEF" for char in value):
         raise ValueError(f"Unknown color or invalid HEX value: {value}")
     return tuple(bytes.fromhex(value))
 
 
-def set_color(red, green, blue):
-    devices = hid.enumerate(VID, PID)
-    if not devices:
-        raise RuntimeError("ITE IT8297 controller not found (048D:8297)")
-    device = hid.device()
-    device.open_path(devices[0]["path"])
-    try:
-        def send(payload):
-            report = bytearray(payload[:64])
-            report.extend([0] * (64 - len(report)))
-            if device.send_feature_report(report) < 0:
-                raise OSError("Failed to send HID report")
-
-        send([REPORT_ID, 0x33, 2, 0, 1, 0, 2, 0, 1, 0, 0, 1, 2, 0, 0, 1, 2, 0])
-        send([REPORT_ID, 0x31, 0])
-        for header in (0x20, 0x21, 0x23, 0x24):
-            packet = bytearray(64)
-            packet[0:2] = bytes((REPORT_ID, header))
-            packet[2:6] = (1 << (header - 0x20)).to_bytes(4, "little")
-            packet[11:14] = bytes((1, 100, 0))
-            packet[14:18] = bytes((blue, green, red, 0))
-            packet[22:30] = (1200).to_bytes(2, "little") * 2 + (200).to_bytes(2, "little") * 2
-            send(packet)
-            send([REPORT_ID, 0x28, 0xFF])
-            time.sleep(0.05)
-    finally:
-        device.close()
-
-
 def read_config():
-    values = {"MODE": "off", "COLOR": "8000FF", "SPEED": "0.08"}
+    values = {"MODE": "off", "COLOR": "8000FF", "SPEED": "normal", "BRIGHTNESS": "90"}
     try:
         with open(CONFIG, encoding="utf-8") as stream:
             for line in stream:
@@ -74,85 +93,172 @@ def read_config():
     return values
 
 
-def write_config(mode, color="8000FF", speed=0.08):
+def write_config(mode=None, color=None, speed=None, brightness=None):
+    values = read_config()
+    if mode is not None:
+        values["MODE"] = mode
+    if color is not None:
+        values["COLOR"] = color
+    if speed is not None:
+        values["SPEED"] = speed
+    if brightness is not None:
+        values["BRIGHTNESS"] = str(brightness)
     temporary = CONFIG + ".tmp"
     with open(temporary, "w", encoding="utf-8") as stream:
-        stream.write(f"MODE={mode}\nCOLOR={color}\nSPEED={speed}\n")
+        for key in ("MODE", "COLOR", "SPEED", "BRIGHTNESS"):
+            stream.write(f"{key}={values[key]}\n")
     os.chmod(temporary, 0o644)
     os.replace(temporary, CONFIG)
+
+
+def build_report(channel, mode, color, brightness, speed):
+    """Build one 33-byte RGB Fusion 2.0 lighting feature report."""
+    settings = MODES[mode]
+    if settings["color"]:
+        red, green, blue = color
+        bgr = (blue, green, red)
+    else:
+        bgr = (0, 0, 0)
+
+    effective_brightness = min(brightness, settings["max_brightness"])
+    speed_values = settings.get("speeds", {}).get(speed, (0, 0, 0, 0, 0, 0))
+    data = [
+        REPORT_ID, channel[0], channel[1],
+        0, 0, 0, 0, 0, 0, 0, 0,
+        settings["value"], effective_brightness, 0,
+        *bgr,
+        0, 0, 0, 0, 0,
+        *speed_values,
+        0, 0,
+        settings.get("cycle_count", 0),
+        int(settings.get("pulses", False)),
+        settings.get("flash_count", 0),
+    ]
+    return bytes(data)
+
+
+def send_feature_report(device, payload):
+    report = bytearray(payload)
+    report.extend(bytes(64 - len(report)))
+    result = device.send_feature_report(bytes(report))
+    if result is not None and result < 0:
+        raise OSError("Failed to send HID feature report")
+
+
+def initialize_device(device):
+    send_feature_report(device, bytes((REPORT_ID, 0x60)))
+    response = device.get_feature_report(REPORT_ID, 64)
+    if len(response) < 2 or response[1] != 0x01 or response[0] not in (REPORT_ID, 0):
+        raise RuntimeError("Unexpected response while initializing the IT8297 controller")
+
+
+def apply_settings(device, mode, color, brightness, speed):
+    settings = MODES[mode]
+    rgb = parse_color(color) if settings["color"] else (0, 0, 0)
+    for channel in CHANNELS:
+        send_feature_report(device, build_report(channel, mode, rgb, brightness, speed))
+    send_feature_report(device, bytes((REPORT_ID, 0x28, 0xFF)))
+
+
+def apply_config():
+    config = read_config()
+    mode = config["MODE"]
+    if mode not in MODES:
+        raise ValueError(f"Unsupported mode in configuration: {mode}")
+    brightness = int(config["BRIGHTNESS"])
+    if not 0 <= brightness <= 100:
+        raise ValueError("Configured brightness must be between 0 and 100")
+    speed = config["SPEED"]
+    if speed not in SPEEDS:
+        raise ValueError(f"Unsupported speed in configuration: {speed}")
+
+    devices = hid.enumerate(VID, PID)
+    if not devices:
+        raise RuntimeError("ITE IT8297 controller not found (048D:8297)")
+    device = hid.device()
+    device.open_path(devices[0]["path"])
+    try:
+        initialize_device(device)
+        apply_settings(device, mode, config["COLOR"], brightness, speed)
+    finally:
+        device.close()
+    return mode, min(brightness, MODES[mode]["max_brightness"])
 
 
 def systemctl(*args, check=True):
     return subprocess.run(["systemctl", *args], check=check).returncode
 
 
-def daemon():
-    frame = 0
-    while True:
-        config = read_config()
-        mode = config["MODE"]
-        if mode not in MODES:
-            return 0
-        color = parse_color(config["COLOR"])
-        speed = float(config["SPEED"])
-        if mode == "rainbow":
-            rgb = tuple(round(v * 255) for v in colorsys.hsv_to_rgb(((frame * 12) % 360) / 360, 1, 1))
-        elif mode == "breathing":
-            brightness = (1 - math.cos(2 * math.pi * frame / 120)) / 2
-            rgb = tuple(round(v * brightness) for v in color)
-        elif mode == "pulse":
-            brightness = 0.08 + 0.92 * ((1 - math.cos(2 * math.pi * frame / 60)) / 2)
-            rgb = tuple(round(v * brightness) for v in color)
-        elif mode == "strobe":
-            set_color(255, 255, 255)
-            time.sleep(0.04)
-            set_color(0, 0, 0)
-            time.sleep(0.12)
-            frame += 1
-            continue
-        set_color(*rgb)
-        frame += 1
-        time.sleep(speed)
+def restart_service():
+    systemctl("restart", SERVICE)
 
 
 def main():
     parser = argparse.ArgumentParser(description="ITE IT8297 RGB controller")
-    parser.add_argument("mode", nargs="?")
+    parser.add_argument("mode", nargs="?", choices=(*MODES, "brightness", "status"))
     parser.add_argument("color", nargs="?")
-    parser.add_argument("--speed", type=float, default=0.08)
+    parser.add_argument("--speed", choices=SPEEDS, default="normal")
     parser.add_argument("--daemon", action="store_true")
     args = parser.parse_args()
+
     try:
         if args.daemon:
-            return daemon()
+            apply_config()
+            return 0
         if not args.mode:
             parser.print_help()
-            print("\nColors: " + ", ".join(COLORS))
-            print("Effects: " + ", ".join(MODES))
+            print("\nNamed colors: " + ", ".join(COLORS))
+            print("Native modes: " + ", ".join(MODES))
             return 0
-        mode = args.mode.lower()
+
+        mode = args.mode
         if mode == "status":
+            if args.color:
+                raise ValueError("status does not accept an additional argument")
             config = read_config()
-            active = subprocess.run(["systemctl", "is-active", SERVICE], capture_output=True, text=True).stdout.strip()
-            print(f"Status: {active}; mode: {config['MODE']}; color: #{config['COLOR']}; speed: {config['SPEED']} s")
+            active = subprocess.run(
+                ["systemctl", "is-active", SERVICE], capture_output=True, text=True
+            ).stdout.strip()
+            selected_mode = config["MODE"]
+            effective = min(int(config["BRIGHTNESS"]), MODES[selected_mode]["max_brightness"])
+            print(
+                f"Status: {active}; mode: {selected_mode}; color: #{config['COLOR']}; "
+                f"brightness: {effective}% (configured {config['BRIGHTNESS']}%); speed: {config['SPEED']}"
+            )
             return 0
-        if mode in MODES:
-            if args.speed < 0.02 or args.speed > 2:
-                raise ValueError("Speed must be between 0.02 and 2 seconds")
-            if mode in ("rainbow", "strobe") and args.color:
+
+        if mode == "brightness":
+            if args.color is None:
+                config = read_config()
+                print(f"Brightness: {config['BRIGHTNESS']}%")
+                return 0
+            if not args.color.isdigit() or not 0 <= int(args.color) <= 100:
+                raise ValueError("Brightness must be an integer between 0 and 100")
+            write_config(brightness=int(args.color))
+            restart_service()
+            print(f"Brightness configured: {args.color}%")
+            return 0
+
+        settings = MODES[mode]
+        if settings["color"]:
+            if args.color is None:
+                raise ValueError(f"{mode} requires a color name or HEX value")
+            color = parse_color(args.color)
+            color_hex = "".join(f"{component:02X}" for component in color)
+        else:
+            if args.color is not None:
                 raise ValueError(f"{mode} does not accept a color")
-            color = parse_color(args.color or "purple")
-            write_config(mode, "".join(f"{v:02X}" for v in color), args.speed)
-            systemctl("restart", SERVICE)
-            print(f"Effect started: {mode}")
-            return 0
-        if args.color:
-            raise ValueError("Static color mode accepts only one argument")
-        rgb = parse_color(mode)
-        write_config("off")
-        systemctl("stop", SERVICE, check=False)
-        set_color(*rgb)
-        print("Color applied: #" + "".join(f"{v:02X}" for v in rgb))
+            color_hex = "000000"
+
+        config = read_config()
+        if mode in settings.get("speeds", {}):
+            speed = args.speed
+        else:
+            speed = "normal"
+        write_config(mode=mode, color=color_hex, speed=speed)
+        restart_service()
+        effective = min(int(config["BRIGHTNESS"]), settings["max_brightness"])
+        print(f"Mode started: {mode}; brightness: {effective}%")
         return 0
     except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"Error: {error}", file=sys.stderr)
