@@ -11,7 +11,7 @@ Only the six documented hardware modes are exposed:
 | Mode | Color | Description |
 | --- | --- | --- |
 | `off` | No | Turns lighting off. |
-| `fixed` | Required | Displays one static color. |
+| `color` | Required | Displays one static color. |
 | `pulse` | Required | Hardware-driven pulse effect. |
 | `flash` | Required | Hardware-driven single flash. |
 | `double-flash` | Required | Hardware-driven double flash. |
@@ -74,7 +74,7 @@ it8297-rgb brightness 50
 it8297-rgb brightness 100
 ```
 
-The hardware protocol documents maximum brightness values of 90 for `fixed` and `pulse`, and 100 for `flash`, `double-flash`, and `color-cycle`. The requested value is clamped to the active mode's maximum. `off` always uses zero.
+The hardware protocol documents maximum brightness values of 90 for `color` and `pulse`, and 100 for `flash`, `double-flash`, and `color-cycle`. The requested value is clamped to the active mode's maximum. `off` always uses zero.
 
 Brightness is a hardware setting, not an RGB software multiplier. The value shown by the CLI is the configured/effective value; the controller does not provide a brightness readback in this protocol.
 
