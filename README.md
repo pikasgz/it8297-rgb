@@ -28,7 +28,7 @@ Clone the repository, enter its directory, and run:
 ```bash
 git clone https://github.com/pikasgz/it8297-rgb.git
 cd it8297-rgb
-sudo bash install.sh
+sudo ./install.sh
 ```
 
 The installer places the application in `/opt/it8297-rgb`, installs the `it8297-rgb` command in `/usr/local/bin`, creates the systemd service, and enables it at startup.
@@ -90,7 +90,7 @@ sudo systemctl restart it8297-rgb.service
 Run the included uninstaller:
 
 ```bash
-sudo bash uninstall.sh
+sudo ./uninstall.sh
 ```
 
 It stops and disables the service, then removes the application, command wrapper, and local configuration. System packages installed as dependencies are left untouched.
