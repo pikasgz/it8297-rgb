@@ -90,6 +90,9 @@ def read_config():
                         values[key] = value
     except FileNotFoundError:
         pass
+    values["MODE"] = {"rainbow": "color-cycle", "strobe": "flash", "breathing": "off"}.get(values["MODE"], values["MODE"])
+    if values["SPEED"] not in SPEEDS:
+        values["SPEED"] = "normal"
     return values
 
 
@@ -251,7 +254,7 @@ def main():
             color_hex = "000000"
 
         config = read_config()
-        if mode in settings.get("speeds", {}):
+        if settings.get("speeds"):
             speed = args.speed
         else:
             speed = "normal"
