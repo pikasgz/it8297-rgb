@@ -56,16 +56,16 @@ Available effects:
 - `rainbow`: continuously cycles through the color spectrum.
 - `breathing <color>`: smoothly fades the selected color in and out.
 - `pulse <color>`: pulses the selected color without fully switching it off.
-- `strobe`: flashes white for 40 ms, then turns off for 120 ms (6.25 flashes per second).
+- `strobe`: alternates white for 40 ms and off for 120 ms. Actual flash frequency is lower because each HID update takes additional time.
 
-Effect speed can be adjusted with `--speed` (0.02–2 seconds):
+The `--speed` option (0.02–2 seconds) adjusts the update interval for rainbow, breathing, and pulse:
 
 ```bash
 it8297-rgb rainbow --speed 0.04
 it8297-rgb breathing cyan --speed 0.12
 ```
 
-Static colors stop any running effect and are applied immediately. Effects run in the background through `it8297-rgb.service`. Switching effects restarts that service.
+Static colors stop any running effect and are applied immediately. Effects run in the background through `it8297-rgb.service`. Switching effects restarts the same service.
 
 ## Configuration and service
 
