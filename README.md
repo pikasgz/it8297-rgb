@@ -17,7 +17,6 @@ Only the six documented hardware modes are exposed:
 | `double-flash` | Required | Hardware-driven double flash. |
 | `color-cycle` | No | Hardware-driven rainbow color cycle. |
 
-There is no software-generated breathing, strobe, or other additional effect.
 
 ## Requirements
 
