@@ -12,6 +12,18 @@ SPEC.loader.exec_module(rgb)
 
 
 class NativeModeTests(unittest.TestCase):
+    def test_color_without_mode_defaults_to_fixed(self):
+        self.assertEqual(rgb.resolve_mode_and_color("blue", None), ("fixed", "blue"))
+        self.assertEqual(rgb.resolve_mode_and_color("#FF8000", None), ("fixed", "#FF8000"))
+        self.assertEqual(rgb.resolve_mode_and_color("FF8000", None), ("fixed", "FF8000"))
+
+    def test_explicit_fixed_mode_remains_supported(self):
+        self.assertEqual(rgb.resolve_mode_and_color("fixed", "FF8000"), ("fixed", "FF8000"))
+
+    def test_implicit_fixed_rejects_a_second_color_argument(self):
+        with self.assertRaises(ValueError):
+            rgb.resolve_mode_and_color("blue", "red")
+
     def test_only_six_documented_modes_are_exposed(self):
         self.assertEqual(
             set(rgb.MODES),
