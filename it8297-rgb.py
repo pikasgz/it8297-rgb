@@ -9,6 +9,7 @@ import sys
 import hid
 
 VID, PID, REPORT_ID = 0x048D, 0x8297, 0xCC
+USAGE_PAGE, OTHER_USAGE = 0xFF89, 0x10
 CONFIG = "/etc/it8297-rgb.conf"
 SERVICE = "it8297-rgb.service"
 
@@ -175,7 +176,10 @@ def apply_config():
     if speed not in SPEEDS:
         raise ValueError(f"Unsupported speed in configuration: {speed}")
 
-    devices = hid.enumerate(VID, PID)
+    devices = [
+        item for item in hid.enumerate(VID, PID)
+        if not (item.get("usage_page") == USAGE_PAGE and item.get("usage") == OTHER_USAGE)
+    ]
     if not devices:
         raise RuntimeError("ITE IT8297 controller not found (048D:8297)")
     device = hid.device()
