@@ -45,7 +45,6 @@ it8297-rgb pulse purple
 it8297-rgb strobe
 it8297-rgb off
 it8297-rgb status
-it8297-rgb stop
 ```
 
 Available named colors:
