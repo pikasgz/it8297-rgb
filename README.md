@@ -6,7 +6,7 @@ The project applies static colors and runs persistent software lighting effects 
 
 ## Features
 
-- Set a named color or a custom HEX color.
+- Set a named color or a custom HEX color using six hexadecimal digits (`RRGGBB`), with or without a leading `#`.
 - Run rainbow, breathing, pulse, and strobe effects.
 - Keep effects running after the terminal closes and across reboots.
 - Inspect the current service and effect status.
@@ -38,6 +38,7 @@ The installer places the application in `/opt/it8297-rgb`, installs the `it8297-
 ```bash
 it8297-rgb blue
 it8297-rgb '#FF8000'
+it8297-rgb FF8000
 it8297-rgb rainbow
 it8297-rgb breathing cyan
 it8297-rgb pulse purple
