@@ -60,7 +60,7 @@ COLOR_CYCLE_SPEEDS = {
 
 MODES = {
     "off": {"value": 0x01, "max_brightness": 0, "color": False},
-    "fixed": {"value": 0x01, "max_brightness": 90, "color": True},
+    "color": {"value": 0x01, "max_brightness": 90, "color": True},
     "pulse": {"value": 0x02, "max_brightness": 90, "color": True,
               "pulses": True, "speeds": PULSE_SPEEDS},
     "flash": {"value": 0x03, "max_brightness": 100, "color": True,
@@ -81,12 +81,12 @@ def parse_color(value):
 
 
 def resolve_mode_and_color(mode_or_color, color):
-    """Allow a color as the first argument, defaulting to fixed mode."""
+    """Allow a color as the first argument, defaulting to color mode."""
     if mode_or_color in MODES or mode_or_color in ("brightness", "status"):
         return mode_or_color, color
     if color is not None:
         raise ValueError("A color supplied without a mode cannot be followed by another argument")
-    return "fixed", mode_or_color
+    return "color", mode_or_color
 
 
 def read_config():
@@ -100,7 +100,7 @@ def read_config():
                         values[key] = value
     except FileNotFoundError:
         pass
-    values["MODE"] = {"rainbow": "color-cycle", "strobe": "flash", "breathing": "off"}.get(values["MODE"], values["MODE"])
+    values["MODE"] = {"rainbow": "color-cycle", "strobe": "flash", "breathing": "off", "fixed": "color"}.get(values["MODE"], values["MODE"])
     if values["SPEED"] not in SPEEDS:
         values["SPEED"] = "normal"
     return values
