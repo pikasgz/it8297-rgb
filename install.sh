@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 missing=()
 
-APP_DIR=/opt/it8297-rgb
+APP_DIR=/opt/rgb-it8297
 SOURCE_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 if [[ $EUID -ne 0 ]]; then
     echo "Run: sudo $0" >&2
@@ -18,26 +18,26 @@ if (("${#missing[@]}" > 0)); then
     DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}"
 fi
 install -d -m 0755 "$APP_DIR"
-install -m 0644 "$SOURCE_DIR/it8297-rgb.py" "$APP_DIR/it8297-rgb.py"
+install -m 0644 "$SOURCE_DIR/rgb-it8297.py" "$APP_DIR/rgb-it8297.py"
 python3 -m venv "$APP_DIR/venv"
 "$APP_DIR/venv/bin/python" -m pip install --disable-pip-version-check 'hidapi>=0.14,<0.16'
-install -m 0644 "$SOURCE_DIR/it8297-rgb.service" /etc/systemd/system/it8297-rgb.service
-if [[ ! -e /etc/it8297-rgb.conf ]]; then
-    printf 'MODE=off\nCOLOR=8000FF\nSPEED=normal\nBRIGHTNESS=90\n' > /etc/it8297-rgb.conf
-    chmod 0644 /etc/it8297-rgb.conf
+install -m 0644 "$SOURCE_DIR/rgb-it8297.service" /etc/systemd/system/rgb-it8297.service
+if [[ ! -e /etc/rgb-it8297.conf ]]; then
+    printf 'MODE=off\nCOLOR=8000FF\nSPEED=normal\nBRIGHTNESS=90\n' > /etc/rgb-it8297.conf
+    chmod 0644 /etc/rgb-it8297.conf
 fi
 temporary_bin=$(mktemp)
 cat > "$temporary_bin" <<'WRAPPER'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 if [[ $EUID -ne 0 ]]; then
-    exec sudo /opt/it8297-rgb/venv/bin/python /opt/it8297-rgb/it8297-rgb.py "$@"
+    exec sudo /opt/rgb-it8297/venv/bin/python /opt/rgb-it8297/rgb-it8297.py "$@"
 fi
-exec /opt/it8297-rgb/venv/bin/python /opt/it8297-rgb/it8297-rgb.py "$@"
+exec /opt/rgb-it8297/venv/bin/python /opt/rgb-it8297/rgb-it8297.py "$@"
 WRAPPER
-install -o root -g root -m 0755 "$temporary_bin" /usr/local/bin/it8297-rgb
+install -o root -g root -m 0755 "$temporary_bin" /usr/local/bin/rgb-it8297
 rm -f "$temporary_bin"
 systemctl daemon-reload
-systemctl enable it8297-rgb.service
-systemctl restart it8297-rgb.service
-echo "IT8297 RGB installed. Run: it8297-rgb color blue"
+systemctl enable rgb-it8297.service
+systemctl restart rgb-it8297.service
+echo "IT8297 RGB installed. Run: rgb-it8297 color blue"
