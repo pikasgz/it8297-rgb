@@ -5,7 +5,7 @@ After=multi-user.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/it8297-rgb/venv/bin/python /opt/it8297-rgb/it8297-rgb.py --daemon
+ExecStart=/opt/rgb-it8297/venv/bin/python /opt/rgb-it8297/rgb-it8297.py --daemon
 
 [Install]
 WantedBy=multi-user.target
