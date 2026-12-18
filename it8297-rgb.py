@@ -10,8 +10,8 @@ import hid
 
 VID, PID, REPORT_ID = 0x048D, 0x8297, 0xCC
 USAGE_PAGE, OTHER_USAGE = 0xFF89, 0x10
-CONFIG = "/etc/it8297-rgb.conf"
-SERVICE = "it8297-rgb.service"
+CONFIG = "/etc/rgb-it8297.conf"
+SERVICE = "rgb-it8297.service"
 
 COLORS = {
     "red": "FF0000", "green": "00FF00", "blue": "0000FF",
