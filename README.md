@@ -30,27 +30,27 @@ The installer creates an isolated Python virtual environment and installs `hidap
 ## Installation
 
 ```bash
-git clone https://github.com/pikasgz/it8297-rgb.git
-cd it8297-rgb
+git clone https://github.com/pikasgz/rgb-it8297.git
+cd rgb-it8297
 sudo ./install.sh
 ```
 
-The installer places the application in `/opt/it8297-rgb`, installs the `it8297-rgb` command in `/usr/local/bin`, creates the systemd service, and enables it at startup.
+The installer places the application in `/opt/rgb-it8297`, installs the `rgb-it8297` command in `/usr/local/bin`, creates the systemd service, and enables it at startup.
 
 ## Usage
 
 ```bash
-it8297-rgb blue
-it8297-rgb '#FF8000'
-it8297-rgb FF8000
-it8297-rgb pulse purple
-it8297-rgb flash red --speed faster
-it8297-rgb double-flash cyan
-it8297-rgb color-cycle --speed normal
-it8297-rgb off
-it8297-rgb brightness 75
-it8297-rgb brightness
-it8297-rgb status
+rgb-it8297 blue
+rgb-it8297 '#FF8000'
+rgb-it8297 FF8000
+rgb-it8297 pulse purple
+rgb-it8297 flash red --speed faster
+rgb-it8297 double-flash cyan
+rgb-it8297 color-cycle --speed normal
+rgb-it8297 off
+rgb-it8297 brightness 75
+rgb-it8297 brightness
+rgb-it8297 status
 ```
 
 Named colors: `red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `purple`, `orange`, `pink`, `white`, and `warmwhite`.
@@ -70,8 +70,8 @@ Speed applies to `pulse`, `flash`, `double-flash`, and `color-cycle`. The defaul
 Set the configured brightness from 0 to 100:
 
 ```bash
-it8297-rgb brightness 50
-it8297-rgb brightness 100
+rgb-it8297 brightness 50
+rgb-it8297 brightness 100
 ```
 
 The hardware protocol documents maximum brightness values of 90 for `color` and `pulse`, and 100 for `flash`, `double-flash`, and `color-cycle`. The requested value is clamped to the active mode's maximum. `off` always uses zero.
@@ -80,14 +80,14 @@ Brightness is a hardware setting, not an RGB software multiplier. The value show
 
 ## Configuration and service
 
-Settings are stored in `/etc/it8297-rgb.conf` and reapplied by `it8297-rgb.service` at boot. Changing a mode or brightness restarts the service so the controller receives the new native configuration.
+Settings are stored in `/etc/rgb-it8297.conf` and reapplied by `rgb-it8297.service` at boot. Changing a mode or brightness restarts the service so the controller receives the new native configuration.
 
 Useful systemd commands:
 
 ```bash
-systemctl status it8297-rgb.service
-journalctl -u it8297-rgb.service
-sudo systemctl restart it8297-rgb.service
+systemctl status rgb-it8297.service
+journalctl -u rgb-it8297.service
+sudo systemctl restart rgb-it8297.service
 ```
 
 ## Uninstallation
