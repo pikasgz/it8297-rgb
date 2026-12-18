@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-APP_DIR=/opt/it8297-rgb
-SERVICE=it8297-rgb.service
+APP_DIR=/opt/rgb-it8297
+SERVICE=rgb-it8297.service
 
 if [[ $EUID -ne 0 ]]; then
     echo "Run: sudo $0" >&2
@@ -11,8 +11,8 @@ fi
 
 systemctl disable --now "$SERVICE" 2>/dev/null || true
 rm -f "/etc/systemd/system/$SERVICE"
-rm -f /usr/local/bin/it8297-rgb
-rm -f /etc/it8297-rgb.conf
+rm -f /usr/local/bin/rgb-it8297
+rm -f /etc/rgb-it8297.conf
 rm -rf -- "$APP_DIR"
 systemctl daemon-reload
 systemctl reset-failed "$SERVICE" 2>/dev/null || true
